@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fraværsskjema</title>
+
+  <style>
+    body { font-family: Arial; padding: 15px; }
+    .container { max-width: 500px; margin: auto; }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+    }
+
+    canvas {
+      border: 1px solid black;
+      width: 100%;
+      height: 150px;
+    }
+
+    /* 🔥 FIX: IKKE display:none */
+    #pdfWrapper {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+    }
+
+    #pdf {
+      position: relative;
+      width: 794px;
+      height: 1123px;
+    }
+
+    #pdf img {
+      position: absolute;
+      width: 100%;
+    }
+
+    .field {
+      position: absolute;
+      font-size: 14px;
+    }
+
+    #dato { top: 140px; left: 160px; width: 500px; }
+    #maal { top: 300px; left: 60px; width: 680px; }
+    #tema { top: 430px; left: 60px; width: 680px; }
+    #navn { top: 580px; left: 60px; }
+
+    #signatur_img {
+      position: absolute;
+      top: 620px;
+      left: 60px;
+      width: 200px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Fraværsskjema</h2>
+
+<div id="datoContainer">
+  <input type="date" class="dato">
+</div>
+
+<button onclick="leggTilDato()">+ Legg til dato</button>
+
+<select id="type">
+  <option>Hel dag</option>
+  <option>Halv dag</option>
+  <option>Timer</option>
+</select>
+
+<input type="number" id="timer" placeholder="Antall timer">
+
+<textarea id="maal" placeholder="Læringsmål"></textarea>
+<textarea id="tema" placeholder="Tema/kurs"></textarea>
+
+<input type="text" id="navn" placeholder="Navn">
+
+<h3>Signatur</h3>
+<canvas id="signature-pad"></canvas>
+<button onclick="clearSignature()">Tøm signatur</button>
+
+<button onclick="lagPDF()">Generer PDF</button>
+
+</div>
+
+<!-- PDF -->
+<div id="pdfWrapper">
+  <div id="pdf">
+    <img src="template.png">
+
+    <div id="p_dato" class="field"></div>
+    <div id="p_maal" class="field"></div>
+    <div id="p_tema" class="field"></div>
+    <div id="p_navn" class="field"></div>
+
+    <img id="signatur_img">
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/signature_pad/4.0.0/signature_pad.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+let canvas = document.getElementById("signature-pad");
+let signaturePad = new SignaturePad(canvas);
+
+// Flere datoer
+function leggTilDato() {
+  let input = document.createElement("input");
+  input.type = "date";
+  input.className = "dato";
+  document.getElementById("datoContainer").appendChild(input);
+}
+
+// Tøm signatur
+function clearSignature() {
+  signaturePad.clear();
+}
+
+function lagPDF() {
+  let datoer = document.querySelectorAll(".dato");
+  let datoTekst = "";
+
+  datoer.forEach(d => {
+    if(d.value) datoTekst += d.value + " + ";
+  });
+
+  let maal = document.getElementById("maal").value;
+  let tema = document.getElementById("tema").value;
+  let navn = document.getElementById("navn").value;
+
+  document.getElementById("p_dato").innerText = datoTekst;
+  document.getElementById("p_maal").innerText = maal;
+  document.getElementById("p_tema").innerText = tema;
+  document.getElementById("p_navn").innerText = navn;
+
+  // Signatur
+  if (!signaturePad.isEmpty()) {
+    let dataURL = signaturePad.toDataURL();
+    document.getElementById("signatur_img").src = dataURL;
+  }
+
+  let element = document.getElementById("pdf");
+
+  // 🔥 FIX: liten delay før PDF
+  setTimeout(() => {
+    html2pdf().set({
+      margin: 0,
+      filename: "fravaer.pdf",
+      html2canvas: { scale: 2, useCORS: true }
+    }).from(element).save();
+  }, 300);
+}
+</script>
+
+</body>
+</html>
